@@ -97,7 +97,7 @@ textarea{width:100%;height:200px;font:13px/1.5 ui-monospace,Menlo,monospace;bord
 <label class="f">影片版本
 <select id="offsel"><option value="2.52">高清版（有片頭）</option><option value="0.67">無字幕低畫質版</option><option value="0">B 站有字幕版</option><option value="custom">自訂</option></select></label>
 <label class="f">偏移秒數<input id="off" type="number" step="0.01" value="2.52"></label>
-<label class="f">標題<select id="tmode"><option value="intro">片頭顯示</option><option value="corner">左上角全程</option><option value="none">不顯示</option></select></label>
+<label class="f">標題<select id="tmode"><option value="none">不顯示</option><option value="intro">片頭顯示</option><option value="corner">左上角全程</option></select></label>
 </div>
 <div class="bar">
 <button id="rec" class="main" type="button" disabled>● 錄製成影片</button>
@@ -133,11 +133,12 @@ univ:{n:'大學生版',d:'資訊工程',t:['大一新生入學','（資工！）
 work:{n:'小小工程師版',d:'資訊工程',t:['高中填志願','（資工！）','聽說寫程式年薪三百萬','（真的假的！）','大一學 C 語言','（指標？）','Segmentation fault','期末專題只有我在做','組員負責說「辛苦了」','（已讀不回）','凌晨四點的實驗室　只剩我跟 bug 在對看（還有泡麵）','LeetCode 刷到第三題','（放棄！）','履歷投了一百多封','（已讀！）','最後錄取我的是','巷口的小外包公司','月薪三萬八還要 on call','老闆說 AI 會寫所以不加薪','半夜三點','手機響起','「網站又掛了」（明天還要上班！）']},
 tsmc:{n:'台積電版（仿原版）',d:'資訊工程',t:['於是我考進資工','（台積電！）','這是我爆肝資工人生的開端','（GG！）','肝了小四年','（靠北！）','token 費都繳不起','AI 告訴我這是 OK 的','我們 vibe 的就是一個藝術品','（其實全是 AI 寫的 o(╥﹏╥)o）','盡我所能讓 AI 幫我修 bug 捏（我的藝術品','比不過會下 prompt 的小學生','（甚至我阿嬤！）','五歲小孩用 AI 都能電爆我','（好菜！）','把我的藝術品推上 GitHub','幫開源專案貢獻一座屎山','我寫的東西連 AI 都看不下去','每間公司都說我被 AI 取代','明天一早','叫醒 AI','繼續生屎山（藝術品！）']},
 sec:{n:'資訊安全版',d:'資訊安全',t:['大一選了資安組', '（駭客！）', '以為會像電影一樣駭進系統', '（帥喔！）', '第一堂課背 OSI', '（七層！）', '密碼學數學全掛', 'CTF 比賽零分收場', '唯一解出的是簽到題', '（flag！）', '凌晨四點練習掃 port　結果把宿舍網路掃到斷線（被停權）', '畢業進了資安公司', '（好耶！）', '每天工作是寫報告', '（截圖！）', '客戶的密碼是', '一二三四五六', '弱點報告寫了三百頁', '客戶說看不懂先上線', '半夜三點', '公司被駭', '主管說「你不是資安的嗎」（背鍋！）']},
+math:{n:'數學系版',d:'數學',t:['大一數學系', '（數學！）', '以為證明是人類最後的堡壘', '（浪漫！）', 'ε-δ 看不懂', '（極限？）', '高微線代全被當', '熬夜寫了三頁證明', 'AI 三秒就證完', '（還附 Lean！）', '凌晨四點想出漂亮的新解法　查了一下 AI 上週已經證過（還寫成論文）', '想說去讀研究所', '（好耶！）', '教授說這個猜想很難', '（百年！）', '隔天 AI 就解了', '我的工作變成', '幫 AI 的證明抓錯字', '結果它一個錯都沒有', '明天一早', '打開電腦', '「AI 又解了十題」（我要轉系！）']},
 blank:{n:'空白（自己寫）',d:'',t:SL.map(()=>'')}};
 const fromPre=k=>({dept:PRE[k].d,lines:SL.map((s,i)=>({s:s[0],e:s[1],t:PRE[k].t[i]}))});
 const LS='cs-sub-current-v1',LD='cs-sub-drafts-v1';
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let S=fromPre('univ');S.off=2.52;S.tmode='intro';
+let S=fromPre('univ');S.off=2.52;S.tmode='none';
 const cv=$('cv'),cx=cv.getContext('2d'),vid=document.createElement('video');
 vid.playsInline=true;vid.preload='auto';
 let fakeT=0,dl=null,actx=null,adest=null,rec=null,recording=false,active=-1,vurl=null;
@@ -283,7 +284,7 @@ $('cancel').onclick=()=>{if(rec&&rec.state!=='inactive'){rec._cancel=true;vid.pa
 function start(data){
   const saved=data&&data.lines?data:ls.get(LS);
   if(saved&&Array.isArray(saved.lines)&&saved.lines.length)S=Object.assign(S,saved);
-  $('dept').value=S.dept;$('off').value=S.off;$('tmode').value=S.tmode||'intro';
+  $('dept').value=S.dept;$('off').value=S.off;$('tmode').value=S.tmode||'none';
   const o=[...$('offsel').options].find(o=>parseFloat(o.value)===S.off);$('offsel').value=o?o.value:'custom';
   buildRows();listMine();buildSrt();loadGlyphs();requestAnimationFrame(draw);
   if(document.fonts)document.fonts.ready.then(loadGlyphs);
