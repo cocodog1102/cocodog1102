@@ -97,6 +97,7 @@ textarea{width:100%;height:200px;font:13px/1.5 ui-monospace,Menlo,monospace;bord
 <label class="f">影片版本
 <select id="offsel"><option value="2.52">高清版（有片頭）</option><option value="0.67">無字幕低畫質版</option><option value="0">B 站有字幕版</option><option value="custom">自訂</option></select></label>
 <label class="f">偏移秒數<input id="off" type="number" step="0.01" value="2.52"></label>
+<label class="f"><input id="crop" type="checkbox" checked> 裁掉黑邊</label>
 <label class="f">標題<select id="tmode"><option value="none">不顯示</option><option value="intro">片頭顯示</option><option value="corner">左上角全程</option></select></label>
 </div>
 <div class="bar">
@@ -147,7 +148,7 @@ const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 let S=fromPre('univ');S.off=2.52;S.tmode='none';
 const cv=$('cv'),cx=cv.getContext('2d'),vid=document.createElement('video');
 vid.playsInline=true;vid.preload='auto';
-let fakeT=0,dl=null,actx=null,adest=null,rec=null,recording=false,active=-1,vurl=null;
+let SX=0,SW=0,fakeT=0,dl=null,actx=null,adest=null,rec=null,recording=false,active=-1,vurl=null;
 const fmt=x=>{x=Math.max(0,x);const m=Math.floor(x/60),s=x-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
 const isSh=t=>/^[（(]/.test(t.trim());
 const dur=()=>vid.duration&&isFinite(vid.duration)?vid.duration:SL[SL.length-1][1]+S.off;
@@ -199,14 +200,14 @@ function wrap(t,max){
 }
 function txt(t,size,fill,x,yBottom,align){
   const W=cv.width;cx.font='900 '+size+'px "Noto Sans TC",sans-serif';cx.textAlign=align||'center';cx.textBaseline='alphabetic';cx.lineJoin='round';
-  const L=wrap(t,W*.9),lh=size*1.25;
+  const L=t.split(/\u3000/).flatMap(p=>wrap(p,W*.9)),lh=size*1.25;
   L.forEach((s,j)=>{const y=yBottom-(L.length-1-j)*lh;
     cx.lineWidth=size*.18;cx.strokeStyle='#2a0f22';cx.shadowColor='rgba(0,0,0,.45)';cx.shadowOffsetY=size*.06;cx.shadowBlur=size*.08;cx.strokeText(s,x,y);
     cx.shadowColor='transparent';cx.fillStyle=fill;cx.fillText(s,x,y)});
 }
 function draw(){
   const W=cv.width,H=cv.height,t=now();
-  if(vid.src){if(vid.readyState<2||vid.seeking){requestAnimationFrame(draw);return}cx.drawImage(vid,0,0,W,H)}
+  if(vid.src){if(vid.readyState<2||vid.seeking){requestAnimationFrame(draw);return}cx.drawImage(vid,SX,0,SW,vid.videoHeight,0,0,W,H)}
   else{const g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#ff3d7f');g.addColorStop(1,'#ffb03f');cx.fillStyle=g;cx.fillRect(0,0,W,H);
     cx.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<14;i++){cx.beginPath();cx.arc((i*233)%W,(i*137)%H,30+i*9,0,7);cx.fill()}
     cx.font='700 '+Math.round(H*.04)+'px "Noto Sans TC",sans-serif';cx.textAlign='center';cx.fillStyle='rgba(255,255,255,.9)';cx.fillText('選擇影片後在這裡預覽（'+fmt(t)+'）',W/2,H*.42)}
@@ -236,13 +237,19 @@ $('file').onchange=()=>{
   if(vurl)URL.revokeObjectURL(vurl);vurl=URL.createObjectURL(f);vid.src=vurl;st('載入中…');
 };
 vid.onloadedmetadata=()=>{
-  cv.width=vid.videoWidth||1366;cv.height=vid.videoHeight||720;$('seek').max=dur();
+  size();$('seek').max=dur();
   ['play','seek','rec'].forEach(k=>$(k).disabled=false);
   st('已載入影片（'+cv.width+'×'+cv.height+'，'+fmt(dur())+'）。按播放試看，字幕沒對上就調「影片版本」或「偏移秒數」。');
   buildSrt();
 };
 vid.onerror=()=>st('這個影片格式瀏覽器播不了，試試 MP4。',true);
 
+function size(){
+  const vw=vid.videoWidth||1366,vh=vid.videoHeight||720,cw=Math.round(vh*1.325);
+  const c=$('crop').checked&&vw/vh>1.4&&cw<vw;SW=c?cw:vw;SX=c?Math.round((vw-cw)/2):0;
+  cv.width=SW;cv.height=vh;
+}
+$('crop').onchange=()=>{if(vid.src)size()};
 function setOff(v){S.off=v;$('off').value=v;S.lines.forEach((_,i)=>upd(i));persist()}
 $('offsel').onchange=()=>{const v=$('offsel').value;if(v!=='custom')setOff(parseFloat(v))};
 $('off').oninput=()=>{const v=parseFloat($('off').value);if(isFinite(v)){S.off=v;const o=[...$('offsel').options].find(o=>parseFloat(o.value)===v);$('offsel').value=o?o.value:'custom';S.lines.forEach((_,i)=>upd(i));persist()}};
@@ -263,7 +270,7 @@ $('cpsrt').onclick=()=>{buildSrt();navigator.clipboard.writeText($('srt').value)
 $('dlsrt').onclick=()=>{buildSrt();if(!dl)return;dl.save({filename:title()+'.srt.txt',data:$('srt').value}).then(()=>st('已下載。把檔名最後的 .txt 刪掉就是 .srt 字幕檔。')).catch(e=>st(e&&e.code==='declined'?'已取消下載。':'下載失敗：'+(e&&e.message||e),e&&e.code!=='declined'))};
 
 function pickMime(){for(const m of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ''}
-function lock(on){recording=on;$('stage').classList.toggle('rec',on);['play','seek','file','rec','offsel','off','tmode'].forEach(k=>$(k).disabled=on);$('cancel').hidden=!on}
+function lock(on){recording=on;$('stage').classList.toggle('rec',on);['play','seek','file','rec','offsel','off','tmode','crop'].forEach(k=>$(k).disabled=on);$('cancel').hidden=!on}
 $('rec').onclick=async()=>{
   if(!vid.src||!window.MediaRecorder||!cv.captureStream){st('這個瀏覽器不能錄影，請改用電腦版 Chrome 或 Edge。',true);return}
   ensureAudio();const mime=pickMime();
