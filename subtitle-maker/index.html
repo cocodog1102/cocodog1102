@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>毀掉人生字幕產生器</title>
+<meta name="claude:search" content="A karaoke-style subtitle maker for a parody music video titled 我是如何因○○而毀掉自己人生的. Pick a local video, type a department name and 22 lyric lines, and the subtitles appear live over the video. Load preset lyric sets, save your own versions, then record the video with burned-in subtitles or copy an SRT file. Pink and yellow idol-MV look, like a KTV lyric sheet beside a video monitor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful everyday tool, Taiwanese meme energy, but tidy
+   IDEA a KTV lyric sheet clipped beside an idol-MV monitor
+   PICTURE the live video monitor with the burned-in subtitles, drawn exactly as they will be exported
+   COLOUR hot pink band #ff3d7f, plum ink #2a0f22, highlighter yellow #ffd23f for shouts and the live line; night plum #170a14
+   TYPE Noto Sans TC 900 for title and subtitles + Noto Sans TC 400/700 for text
+   LAYOUT pink title band with the department typed into the headline; monitor left, lyric sheet right; phone stacks title, monitor, sheet */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#170a14);--ink:light-dark(#2a0f22,#fbe9f1);--soft:light-dark(#fff0f5,#24121f);--line:light-dark(#f3c6d7,#4a2440);--pink:#ff3d7f;--pinkd:light-dark(#d81b60,#ff6f9f);--yel:#ffd23f;--mute:light-dark(#7a5a6c,#c9a3b6)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,36px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.top{background:var(--pink);color:#fff}
+.top h1{margin:0;font-weight:900;font-size:clamp(26px,4.2vw,46px);line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+#dept{font:inherit;color:#2a0f22;background:var(--yel);border:0;border-radius:10px;padding:0 .25em;margin:0 .12em;width:6.2em;text-align:center;box-shadow:0 4px 0 #b8306a}
+#dept:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.top p{margin:.6em 0 0;max-width:62ch;font-size:16px;opacity:.95}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);max-width:1400px;margin:0 auto}
+.stage{position:sticky;top:12px;align-self:start}
+.mon{background:#000;border-radius:14px;overflow:hidden;box-shadow:0 0 0 6px var(--ink)}
+canvas{display:block;width:100%;height:auto}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.bar+.bar{margin-top:10px}
+button,.btn,select,input{font:inherit;font-size:16px}
+button,.btn{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover{background:var(--soft)}
+button:active{transform:translateY(1px)}
+button:focus-visible,.btn:focus-within,select:focus-visible,input:focus-visible{outline:3px solid var(--pinkd);outline-offset:2px}
+button.main{background:var(--ink);color:var(--bg)}
+button.main:hover{background:var(--pinkd);border-color:var(--pinkd)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+#seek{flex:1 1 160px;accent-color:var(--pink);min-height:44px}
+.tm{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute);font-size:14px}
+label.f{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);white-space:nowrap}
+select,input[type=number]{min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px}
+input[type=number]{width:6em}
+.status{min-height:1.5em;margin:10px 0 0;font-size:14px;color:var(--mute)}
+.status.err{color:var(--pinkd);font-weight:700}
+.prog{height:8px;border-radius:8px;background:var(--soft);overflow:hidden;margin-top:8px;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--pink)}
+.rec .prog{display:block}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+textarea{width:100%;height:200px;font:13px/1.5 ui-monospace,Menlo,monospace;border:2px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);padding:10px}
+#out video{width:100%;border-radius:10px;margin-top:10px}
+.sheet h2{margin:0 0 10px;font-size:22px;font-weight:900}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border-radius:14px;background:var(--soft);margin-bottom:12px}
+.tools select,.tools input{flex:1 1 9em}
+.tools input[type=text]{min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px}
+.rows{border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.row.on{background:color-mix(in srgb,var(--yel) 35%,transparent)}
+.tc{min-height:40px;padding:0;justify-content:center;border-width:0;background:transparent;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+.tx{width:100%;min-height:42px;border:2px solid transparent;border-radius:8px;background:transparent;color:var(--ink);padding:0 8px;font-weight:700}
+.tx:hover{border-color:var(--line)}
+.tx:focus{border-color:var(--pinkd);background:var(--bg);outline:0}
+.row.sh .tx{color:light-dark(#9a6b00,#ffd23f);font-size:15px}
+.cnt{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;width:3.5em}
+.cnt.warn{color:var(--pinkd);font-weight:700}
+.adv{display:none;grid-column:2/4;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.showadv .adv{display:flex}
+.adv input{width:5.5em;min-height:36px}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
+@media(max-width:600px){#dept{width:5.2em}.row{grid-template-columns:3.4em minmax(0,1fr) auto}}
+</style>
+</head>
+<body>
+<header class="band top">
+<h1>我是如何因<input id="dept" value="資訊工程" aria-label="科系" maxlength="10">而毀掉自己人生的</h1>
+<p>換掉科系、改掉歌詞，影片上的字幕會馬上跟著變。影片只在你的瀏覽器裡處理，不會上傳到任何地方。</p>
+</header>
+<main class="band grid">
+<section class="stage" id="stage">
+<div class="mon"><canvas id="cv" width="1366" height="720" aria-label="字幕預覽"></canvas></div>
+<div class="bar">
+<button id="play" class="main" type="button" disabled>▶ 播放</button>
+<input id="seek" type="range" min="0" max="41" step="0.01" value="0" aria-label="播放位置" disabled>
+<span class="tm" id="tm">0:00.0 / 0:00.0</span>
+</div>
+<div class="bar">
+<label class="btn">選擇影片<input id="file" type="file" accept="video/*"></label>
+<label class="f">影片版本
+<select id="offsel"><option value="2.52">高清版（有片頭）</option><option value="0.67">無字幕低畫質版</option><option value="0">B 站有字幕版</option><option value="custom">自訂</option></select></label>
+<label class="f">偏移秒數<input id="off" type="number" step="0.01" value="2.52"></label>
+<label class="f">標題<select id="tmode"><option value="intro">片頭顯示</option><option value="corner">左上角全程</option><option value="none">不顯示</option></select></label>
+</div>
+<div class="bar">
+<button id="rec" class="main" type="button" disabled>● 錄製成影片</button>
+<button id="cancel" type="button" hidden>停止錄製</button>
+<button id="dlsrt" type="button" hidden>下載字幕</button>
+<button id="cpsrt" type="button">複製 SRT</button>
+</div>
+<div class="prog"><i id="pbar"></i></div>
+<p class="status" id="st">先按「選擇影片」載入影片。還沒選也可以先改歌詞，點左邊的時間就能預覽那一句。</p>
+<div id="out"></div>
+<details><summary>SRT 字幕內容</summary><textarea id="srt" readonly aria-label="SRT 字幕"></textarea></details>
+</section>
+<section class="sheet">
+<h2>歌詞</h2>
+<div class="tools">
+<select id="preset" aria-label="載入範本"><option value="">載入範本…</option></select>
+<input id="vname" type="text" placeholder="版本名稱，例如：機械系" aria-label="版本名稱">
+<button id="save" type="button">儲存版本</button>
+<select id="mine" aria-label="我的版本"><option value="">我的版本…</option></select>
+<button id="del" type="button">刪除</button>
+<label class="f"><input id="advt" type="checkbox"> 調整時間</label>
+</div>
+<div class="rows" id="rows"></div>
+<p class="hint">黃字是用全形括號「（」開頭的吐槽句，會用黃色大字顯示。字數變紅代表這句可能唱不完。時間是原曲的拍點，「偏移秒數」會依照你選的影片自動加上去。</p>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const SL=[[0,1.5],[1.5,2],[2,4.5],[4.5,5],[5,6.5],[6.5,7],[7,9],[9,11],[11,13],[13,13.5],[13.5,18],[18,19.5],[19.5,20],[20,22.5],[22.5,23],[23,24.5],[24.5,26.5],[26.5,29],[29,31.5],[31.5,34],[34,36],[36,43]];
+const PRE={
+univ:{n:'大學生版',d:'資訊工程',t:['大一新生入學','（資工！）','學長說這個系很好混的','（騙你的！）','微積分被當','（重修！）','資料結構還沒學會','演算法又來報到','期末專題組員失蹤','（退選了！）','凌晨四點問 AI 作業怎麼寫　它說這題它也不會（哭啊）','作業抄來抄去','（抄襲！）','程式碼相似度百分之九十九','（零分！）','大四找教授做專題','教授說你先去讀 paper','讀了三個月還是看不懂','延畢通知寄到我家裡','明天一早','八點的課','「我又睡過頭了」（大五見！）']},
+work:{n:'小小工程師版',d:'資訊工程',t:['高中填志願','（資工！）','聽說寫程式年薪三百萬','（真的假的！）','大一學 C 語言','（指標？）','Segmentation fault','期末專題只有我在做','組員負責說「辛苦了」','（已讀不回）','凌晨四點的實驗室　只剩我跟 bug 在對看（還有泡麵）','LeetCode 刷到第三題','（放棄！）','履歷投了一百多封','（已讀！）','最後錄取我的是','巷口的小外包公司','月薪三萬八還要 on call','老闆說 AI 會寫所以不加薪','半夜三點','手機響起','「網站又掛了」（明天還要上班！）']},
+tsmc:{n:'台積電版（仿原版）',d:'資訊工程',t:['於是我考進資工','（台積電！）','這是我爆肝資工人生的開端','（GG！）','肝了小四年','（靠北！）','token 費都繳不起','AI 告訴我這是 OK 的','我們 vibe 的就是一個藝術品','（其實全是 AI 寫的 o(╥﹏╥)o）','盡我所能讓 AI 幫我修 bug 捏（我的藝術品','比不過會下 prompt 的小學生','（甚至我阿嬤！）','五歲小孩用 AI 都能電爆我','（好菜！）','把我的藝術品推上 GitHub','幫開源專案貢獻一座屎山','我寫的東西連 AI 都看不下去','每間公司都說我被 AI 取代','明天一早','叫醒 AI','繼續生屎山（藝術品！）']},
+blank:{n:'空白（自己寫）',d:'',t:SL.map(()=>'')}};
+const fromPre=k=>({dept:PRE[k].d,lines:SL.map((s,i)=>({s:s[0],e:s[1],t:PRE[k].t[i]}))});
+const LS='cs-sub-current-v1',LD='cs-sub-drafts-v1';
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let S=fromPre('univ');S.off=2.52;S.tmode='intro';
+const cv=$('cv'),cx=cv.getContext('2d'),vid=document.createElement('video');
+vid.playsInline=true;vid.preload='auto';
+let fakeT=0,dl=null,actx=null,adest=null,rec=null,recording=false,active=-1,vurl=null;
+const fmt=x=>{x=Math.max(0,x);const m=Math.floor(x/60),s=x-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
+const isSh=t=>/^[（(]/.test(t.trim());
+const dur=()=>vid.duration&&isFinite(vid.duration)?vid.duration:SL[SL.length-1][1]+S.off;
+const now=()=>vid.src?vid.currentTime:fakeT;
+const title=()=>'我是如何因'+(S.dept||'○○')+'而毀掉自己人生的';
+const st=(m,err)=>{$('st').textContent=m;$('st').className='status'+(err?' err':'')};
+
+function persist(){ls.set(LS,S);buildSrt();loadGlyphs()}
+let gT=0;function loadGlyphs(){clearTimeout(gT);gT=setTimeout(()=>{if(document.fonts)document.fonts.load('900 40px "Noto Sans TC"',title()+S.lines.map(l=>l.t).join('')).catch(()=>{})},250)}
+
+function el(tag,cls){const e=document.createElement(tag);if(cls)e.className=cls;return e}
+function buildRows(){
+  const R=$('rows');R.textContent='';
+  S.lines.forEach((ln,i)=>{
+    const r=el('div','row');r.dataset.i=i;
+    const b=el('button','tc');b.type='button';b.title='跳到這一句';b.onclick=()=>jump(i);
+    const x=el('input','tx');x.id='l'+i;x.value=ln.t;x.placeholder=PRE.univ.t[i]||'';x.setAttribute('aria-label','第 '+(i+1)+' 句');
+    const c=el('span','cnt');
+    const a=el('div','adv');
+    const mk=(k,lab)=>{const L=el('label');L.textContent=lab+' ';const n=el('input');n.type='number';n.step='0.1';n.id=k+i;n.value=ln[k];n.oninput=()=>{const v=parseFloat(n.value);if(isFinite(v)){ln[k]=v;upd(i);persist()}};L.append(n);return L};
+    a.append(mk('s','開始'),mk('e','結束'),'秒（原曲時間）');
+    x.oninput=()=>{ln.t=x.value;upd(i);persist()};
+    x.onfocus=()=>{if(!vid.src||vid.paused){setT(ln.s+S.off+.05)}};
+    r.append(b,x,c,a);R.append(r);
+  });
+  S.lines.forEach((_,i)=>upd(i));
+}
+function upd(i){
+  const r=$('rows').children[i];if(!r)return;const ln=S.lines[i];
+  r.children[0].textContent=fmt(ln.s+S.off);
+  r.classList.toggle('sh',isSh(ln.t));
+  const n=[...ln.t.replace(/\s/g,'')].length,lim=Math.max(6,Math.round((ln.e-ln.s)*6));
+  const c=r.children[2];c.textContent=n?n+' 字':'';c.classList.toggle('warn',n>lim);c.title=n>lim?'這句可能唱不完':'';
+}
+function setT(t){t=Math.max(0,Math.min(t,dur()-.01));if(vid.src)vid.currentTime=t;else fakeT=t}
+function jump(i){setT(S.lines[i].s+S.off+.05);if(vid.src&&!recording)playV()}
+
+function buildSrt(){
+  const D=dur(),ms=x=>{const v=Math.round(x*1000),p=(n,w)=>String(n).padStart(w,'0');return p(Math.floor(v/3600000),2)+':'+p(Math.floor(v/60000)%60,2)+':'+p(Math.floor(v/1000)%60,2)+','+p(v%1000,3)};
+  let k=0;const out=[];
+  S.lines.forEach(l=>{const a=l.s+S.off,b=Math.min(l.e+S.off,D);if(!l.t.trim()||a>=D)return;out.push(++k+'\n'+ms(a)+' --> '+ms(b)+'\n'+l.t.trim()+'\n')});
+  $('srt').value=out.join('\n');
+}
+
+function wrap(t,max){
+  const out=[];let cur='';
+  for(const ch of t){if(cx.measureText(cur+ch).width>max&&cur){out.push(cur);cur=ch.trim()?ch:''}else cur+=ch}
+  if(cur)out.push(cur);return out;
+}
+function txt(t,size,fill,x,yBottom,align){
+  const W=cv.width;cx.font='900 '+size+'px "Noto Sans TC",sans-serif';cx.textAlign=align||'center';cx.textBaseline='alphabetic';cx.lineJoin='round';
+  const L=wrap(t,W*.9),lh=size*1.25;
+  L.forEach((s,j)=>{const y=yBottom-(L.length-1-j)*lh;
+    cx.lineWidth=size*.18;cx.strokeStyle='#2a0f22';cx.shadowColor='rgba(0,0,0,.45)';cx.shadowOffsetY=size*.06;cx.shadowBlur=size*.08;cx.strokeText(s,x,y);
+    cx.shadowColor='transparent';cx.fillStyle=fill;cx.fillText(s,x,y)});
+}
+function draw(){
+  const W=cv.width,H=cv.height,t=now();
+  if(vid.src){if(vid.readyState<2||vid.seeking){requestAnimationFrame(draw);return}cx.drawImage(vid,0,0,W,H)}
+  else{const g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#ff3d7f');g.addColorStop(1,'#ffb03f');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+    cx.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<14;i++){cx.beginPath();cx.arc((i*233)%W,(i*137)%H,30+i*9,0,7);cx.fill()}
+    cx.font='700 '+Math.round(H*.04)+'px "Noto Sans TC",sans-serif';cx.textAlign='center';cx.fillStyle='rgba(255,255,255,.9)';cx.fillText('選擇影片後在這裡預覽（'+fmt(t)+'）',W/2,H*.42)}
+  let on=-1;
+  S.lines.forEach((l,i)=>{if(l.t.trim()&&t>=l.s+S.off&&t<l.e+S.off){on=i;const sh=isSh(l.t);txt(l.t.trim(),Math.round(H*(sh?.067:.061)),sh?'#ffe600':'#fff',W/2,H*.93)}});
+  const firstS=Math.min(...S.lines.filter(l=>l.t.trim()).map(l=>l.s),99)+S.off;
+  if(S.tmode==='intro'&&t<firstS)txt(title(),Math.round(H*.075),'#fff',W/2,H*.52);
+  if(S.tmode==='corner')txt(title(),Math.round(H*.036),'#fff',W*.03,H*.07,'left');
+  if(on!==active){const R=$('rows').children;if(R[active])R[active].classList.remove('on');if(R[on])R[on].classList.add('on');active=on}
+  const D=dur();$('tm').textContent=fmt(t)+' / '+fmt(D);
+  if(document.activeElement!==$('seek'))$('seek').value=t;
+  if(recording)$('pbar').style.width=(100*t/D).toFixed(1)+'%';
+  requestAnimationFrame(draw);
+}
+
+function ensureAudio(){
+  try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;actx=new A();const src=actx.createMediaElementSource(vid);adest=actx.createMediaStreamDestination();src.connect(actx.destination);src.connect(adest)}actx.resume()}catch(e){}
+}
+function playV(){ensureAudio();vid.play().catch(()=>{})}
+$('play').onclick=()=>{if(vid.paused){if(vid.ended)vid.currentTime=0;playV()}else vid.pause()};
+vid.onplay=()=>$('play').textContent='❚❚ 暫停';
+vid.onpause=()=>$('play').textContent='▶ 播放';
+$('seek').oninput=()=>setT(parseFloat($('seek').value));
+
+$('file').onchange=()=>{
+  const f=$('file').files[0];if(!f)return;
+  if(vurl)URL.revokeObjectURL(vurl);vurl=URL.createObjectURL(f);vid.src=vurl;st('載入中…');
+};
+vid.onloadedmetadata=()=>{
+  cv.width=vid.videoWidth||1366;cv.height=vid.videoHeight||720;$('seek').max=dur();
+  ['play','seek','rec'].forEach(k=>$(k).disabled=false);
+  st('已載入影片（'+cv.width+'×'+cv.height+'，'+fmt(dur())+'）。按播放試看，字幕沒對上就調「影片版本」或「偏移秒數」。');
+  buildSrt();
+};
+vid.onerror=()=>st('這個影片格式瀏覽器播不了，試試 MP4。',true);
+
+function setOff(v){S.off=v;$('off').value=v;S.lines.forEach((_,i)=>upd(i));persist()}
+$('offsel').onchange=()=>{const v=$('offsel').value;if(v!=='custom')setOff(parseFloat(v))};
+$('off').oninput=()=>{const v=parseFloat($('off').value);if(isFinite(v)){S.off=v;const o=[...$('offsel').options].find(o=>parseFloat(o.value)===v);$('offsel').value=o?o.value:'custom';S.lines.forEach((_,i)=>upd(i));persist()}};
+$('tmode').onchange=()=>{S.tmode=$('tmode').value;persist()};
+$('dept').oninput=()=>{S.dept=$('dept').value.trim();persist()};
+$('advt').onchange=()=>$('rows').classList.toggle('showadv',$('advt').checked);
+
+Object.entries(PRE).forEach(([k,p])=>{const o=el('option');o.value=k;o.textContent=p.n;$('preset').append(o)});
+function apply(d){S.dept=d.dept;S.lines=d.lines.map(l=>({s:l.s,e:l.e,t:l.t}));$('dept').value=S.dept;buildRows();persist()}
+$('preset').onchange=()=>{const k=$('preset').value;if(!k)return;apply(fromPre(k));$('preset').value='';st('已載入範本「'+PRE[k].n+'」。')};
+function drafts(){return ls.get(LD)||{}}
+function listMine(){const m=$('mine');m.textContent='';const o=el('option');o.value='';o.textContent='我的版本…';m.append(o);Object.keys(drafts()).forEach(k=>{const x=el('option');x.value=k;x.textContent=k;m.append(x)})}
+$('save').onclick=()=>{const n=$('vname').value.trim()||S.dept||'未命名';const d=drafts();d[n]={dept:S.dept,lines:S.lines};ls.set(LD,d);listMine();$('mine').value=n;st('已儲存「'+n+'」（存在這個瀏覽器裡）。')};
+$('mine').onchange=()=>{const n=$('mine').value,d=drafts()[n];if(!d)return;apply(d);$('vname').value=n;st('已載入「'+n+'」。')};
+$('del').onclick=()=>{const n=$('mine').value;if(!n){st('先在「我的版本」選一個再刪除。');return}const d=drafts();delete d[n];ls.set(LD,d);listMine();st('已刪除「'+n+'」。')};
+
+$('cpsrt').onclick=()=>{buildSrt();navigator.clipboard.writeText($('srt').value).then(()=>st('已複製 SRT，可以貼到記事本存成 .srt 檔。')).catch(()=>{document.querySelector('details').open=true;$('srt').select();st('瀏覽器不讓複製，請從下面的框框手動複製。',true)})};
+$('dlsrt').onclick=()=>{buildSrt();if(!dl)return;dl.save({filename:title()+'.srt.txt',data:$('srt').value}).then(()=>st('已下載。把檔名最後的 .txt 刪掉就是 .srt 字幕檔。')).catch(e=>st(e&&e.code==='declined'?'已取消下載。':'下載失敗：'+(e&&e.message||e),e&&e.code!=='declined'))};
+
+function pickMime(){for(const m of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ''}
+function lock(on){recording=on;$('stage').classList.toggle('rec',on);['play','seek','file','rec','offsel','off','tmode'].forEach(k=>$(k).disabled=on);$('cancel').hidden=!on}
+$('rec').onclick=async()=>{
+  if(!vid.src||!window.MediaRecorder||!cv.captureStream){st('這個瀏覽器不能錄影，請改用電腦版 Chrome 或 Edge。',true);return}
+  ensureAudio();const mime=pickMime();
+  const tr=[...cv.captureStream(30).getVideoTracks()];if(adest)tr.push(...adest.stream.getAudioTracks());
+  let chunks=[];
+  try{rec=new MediaRecorder(new MediaStream(tr),{mimeType:mime||undefined,videoBitsPerSecond:8e6,audioBitsPerSecond:192e3})}catch(e){st('無法開始錄影：'+e.message,true);return}
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{lock(false);vid.onended=null;if(rec._cancel){st('已停止錄製。');return}
+    const ext=(mime||'video/webm').includes('mp4')?'mp4':'webm',blob=new Blob(chunks,{type:mime||'video/webm'});
+    const o=$('out');o.textContent='';const v=el('video');v.controls=true;v.src=URL.createObjectURL(blob);o.append(v);
+    const name=title()+'.'+ext,mb=(blob.size/1048576).toFixed(1);
+    if(!dl){st('錄好了（'+mb+' MB，'+ext.toUpperCase()+'），可以在下面預覽。這個檢視不能下載，請到 claude.ai 開這個頁面再錄一次。',true);return}
+    const b=el('button','main');b.type='button';b.textContent='⬇ 下載影片（'+mb+' MB）';o.prepend(b);
+    const save=()=>dl.save({filename:name,data:blob}).then(()=>st('已下載「'+name+'」。')).catch(e=>st(e&&e.code==='declined'?'已取消下載，可以再按一次下載。':'下載失敗：'+(e&&e.message||e),e&&e.code!=='declined'));
+    b.onclick=save;st('錄好了（'+mb+' MB，'+ext.toUpperCase()+'）。按「下載影片」存檔。');
+  };
+  lock(true);$('out').textContent='';vid.pause();vid.currentTime=0;
+  await new Promise(r=>{vid.onseeked=()=>{vid.onseeked=null;r()};setTimeout(r,800)});
+  vid.onended=()=>{if(rec&&rec.state!=='inactive')rec.stop()};
+  rec.start(500);playV();st('錄製中… 影片會從頭播一次，請保持這個分頁在前面，不要切走。');
+};
+$('cancel').onclick=()=>{if(rec&&rec.state!=='inactive'){rec._cancel=true;vid.pause();rec.stop()}};
+
+function start(data){
+  const saved=data&&data.lines?data:ls.get(LS);
+  if(saved&&Array.isArray(saved.lines)&&saved.lines.length)S=Object.assign(S,saved);
+  $('dept').value=S.dept;$('off').value=S.off;$('tmode').value=S.tmode||'intro';
+  const o=[...$('offsel').options].find(o=>parseFloat(o.value)===S.off);$('offsel').value=o?o.value:'custom';
+  buildRows();listMine();buildSrt();loadGlyphs();requestAnimationFrame(draw);
+  if(document.fonts)document.fonts.ready.then(loadGlyphs);
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d;$('dlsrt').hidden=!d}).catch(()=>{});
+}
+</script>
+</body>
+</html>
